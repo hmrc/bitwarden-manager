@@ -88,7 +88,7 @@ class BitwardenPublicApi:
 
     def get_user_by_username(self, username: str) -> Dict[str, Any]:
         for user in self.get_users():
-            if username and username in user.get("email", ""):
+            if username and username == user.get("email", "").split("@", 1)[0]:
                 return user
         else:
             raise BitwardenUserNotFoundException(f"No user with username {username} found")
