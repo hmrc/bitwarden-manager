@@ -1,3 +1,4 @@
+import json
 import logging
 from unittest import mock
 from unittest.mock import patch, Mock, MagicMock
@@ -19,6 +20,7 @@ from bitwarden_manager.update_user_groups import UpdateUserGroups
 from bitwarden_manager.get_user_details import GetUserDetails
 
 from tests.bitwarden_manager.clients.test_bitwarden_public_api import MOCKED_LOGIN
+from tests.bitwarden_manager.clients.test_bitwarden_public_api import MOCKED_GET_MEMBERS
 
 
 @mock.patch("boto3.client")
@@ -215,6 +217,39 @@ def test_handler_routes_reinvite_users(_: Mock, caplog: LogCaptureFixture) -> No
 
         warnings = [record for record in caplog.records if record.levelno == logging.WARNING]
         assert any(record.message == "event reinvite_users has been removed" for record in warnings)
+
+
+@pytest.mark.parametrize("username, status_code", [("test.user01", 200), ("doesnot.exist", 404), ("", 400)])
+@mock.patch("boto3.client")
+def test_handler_returns_user_lookup_response(_: Mock, username: str, status_code: int) -> None:
+    event = {
+        "resource": "/bitwarden-manager/users",
+        "path": "/bitwarden-manager/users",
+        "httpMethod": "GET",
+        "queryStringParameters": {"username": username},
+    }
+    with responses.RequestsMock(assert_all_requests_are_fired=True) as rsps:
+        rsps.add(MOCKED_LOGIN)
+        if status_code != 400:
+            rsps.add(MOCKED_GET_MEMBERS)
+        with patch.object(AwsSecretsManagerClient, "get_secret_value", return_value="test-secret"):
+            response = handler(event=event, context={})
+
+    assert response["statusCode"] == status_code
+    if status_code == 200:
+        assert json.loads(response["body"]) == {
+            "email": "test.user01@example.com",
+            "twoFactorEnabled": False,
+            "status": "CONFIRMED",
+            "type": "ADMIN",
+            "collections": None,
+            "externalId": "test.user01",
+            "permissions": None,
+        }
+    elif status_code == 404:
+        assert json.loads(response["body"]) == {"ERROR": "Username doesnot.exist not found"}
+    else:
+        assert json.loads(response["body"]) == {"ERROR": "A non-empty username query parameter is required"}
 
 
 @mock.patch("boto3.client")
