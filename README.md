@@ -115,7 +115,7 @@ currently need it. Users that have been removed from Bitwarden in this way will 
 ## Direct API testing against the EU test organisation
 
 To call Bitwarden directly to inspect, revoke or restore a test member, retrieve the EU test-organisation API
-credentials from **1Password → HMRC CAP → Bitwarden Test EU**. The item's notes contain
+credentials from **HMRC Bitwarden Production**. Retrieve the test-organisation values for
 `/bitwarden/api-client-id` and `/bitwarden/api-client-secret`.
 
 Exchange these credentials for a bearer token using `POST https://identity.bitwarden.eu/connect/token` with
