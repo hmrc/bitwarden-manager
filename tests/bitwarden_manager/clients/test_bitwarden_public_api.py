@@ -185,6 +185,36 @@ def test_fetch_user_id_by_email() -> None:
         assert user_id == "11111111"
 
 
+def test_get_user_by_username_ignores_overlapping_email_addresses() -> None:
+    with responses.RequestsMock(assert_all_requests_are_fired=True) as rsps:
+        rsps.add(MOCKED_LOGIN)
+        rsps.get(
+            "https://api.bitwarden.eu/public/members",
+            json={
+                "data": [
+                    {"email": "test.user010@example.com"},
+                    {"email": "test.user01@example.com"},
+                ]
+            },
+        )
+        client = BitwardenPublicApi(logger=logging.getLogger(), client_id="foo", client_secret="bar")
+
+        assert client.get_user_by_username("test.user01") == {"email": "test.user01@example.com"}
+
+
+@pytest.mark.parametrize("username", ["user01", "example", "test.user010", ""])
+def test_get_user_by_username_rejects_partial_and_missing_matches(
+    username: str,
+) -> None:
+    with responses.RequestsMock(assert_all_requests_are_fired=True) as rsps:
+        rsps.add(MOCKED_LOGIN)
+        rsps.add(MOCKED_GET_MEMBERS)
+        client = BitwardenPublicApi(logger=logging.getLogger(), client_id="foo", client_secret="bar")
+
+        with pytest.raises(BitwardenUserNotFoundException, match="No user with username"):
+            client.get_user_by_username(username)
+
+
 def test_get_user_by_external_id() -> None:
     external_id = "test.user01"
     with responses.RequestsMock(assert_all_requests_are_fired=True) as rsps:

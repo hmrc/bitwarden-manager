@@ -112,6 +112,28 @@ checks this table and reinvites users whose invites have expired and who have no
 reinvites have expired without being accepted are removed from Bitwarden, the assumption being that they do not
 currently need it. Users that have been removed from Bitwarden in this way will still be present in the DynamoDB table.
 
+## Direct API testing against the EU test organisation
+
+To call Bitwarden directly to inspect, revoke or restore a test member, retrieve the EU test-organisation API
+credentials from **HMRC Bitwarden Production**. Retrieve the test-organisation values for
+`/bitwarden/api-client-id` and `/bitwarden/api-client-secret`.
+
+Exchange these credentials for a bearer token using `POST https://identity.bitwarden.eu/connect/token` with
+`grant_type=client_credentials` and `scope=api.organization`. Use the token for requests to
+`https://api.bitwarden.eu/public`, including:
+
+* `GET /members` to list members.
+* `GET /members/{memberId}` to inspect a member.
+* `POST /members/{memberId}/revoke` to revoke access temporarily.
+* `POST /members/{memberId}/restore` to restore access after testing.
+
+Check that the credentials belong to the test organisation before changing membership. After a revoke test,
+restore the member and verify their original status, role and collection permissions. Keep credentials and tokens
+out of command history, logs and repository files.
+
+These credentials are needed for direct Bitwarden API calls. Calling the deployed Lambda through API Gateway
+uses AWS access; the Lambda retrieves its own configured Bitwarden credentials.
+
 ## Environment Variables
 
 * `ALLOWED_DOMAINS` - accepts comma delimited `string`
